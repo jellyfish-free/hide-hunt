@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:16px;max-width:760px;background:radial-gradient(ellipse at top left,#15374a,transparent 65%),#091523;color:#e6f2f6;font:15px/1.6 system-ui;min-height:100vh}
 h1{font:italic 950 clamp(32px,8vw,54px)/1 system-ui;letter-spacing:-2px;margin:16px 0 5px}b,summary{color:#6cead9}small,footer{color:#a6bdcc;letter-spacing:1px}section,details{padding:15px;background:#112538;border:1px solid #2a465b;border-radius:16px;margin:12px 0}
-input,select,button,.file{font:inherit;color:inherit;background:#203e55;border:1px solid #46617a;border-radius:9px;padding:9px;min-width:0}
+textarea,input,select,button,.file{font:inherit;color:inherit;background:#203e55;border:1px solid #46617a;border-radius:9px;padding:9px;min-width:0}
 button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:disabled{opacity:.55;cursor:default}
 .go{color:#07252e;background:#6cead9;font-weight:bold;border-color:transparent}
 .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 0}.fill{flex:1}.av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;vertical-align:middle;font-weight:bold;color:white;object-fit:cover;margin-right:5px;flex:none}
@@ -86,7 +86,7 @@ h1,body>small,#roomid{text-shadow:0 1px 6px #000}
 .pair .cross:after{font-size:clamp(58px,19vw,92px)}
 .pair .cross~b{color:#ffabab}
 html{touch-action:manipulation;overflow-x:clip;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
-input,select{font-size:16px}
+textarea,input,select{font-size:16px}
 button,.tile,.file,summary{touch-action:manipulation}
 #grid{touch-action:pan-y}
 #send{flex-wrap:nowrap;gap:5px}
@@ -100,6 +100,7 @@ button,.tile,.file,summary{touch-action:manipulation}
 .typing>b{display:none}
 #guide p{margin:8px 0}
 @media(max-width:400px){body{padding:10px}#chat{padding:8px}#send>*{padding-inline:4px}#channel{max-width:84px}}
+#text{resize:none;overflow:hidden;white-space:pre}
 </style>
 <h1>Hide<b>＆</b>Hunt</h1><small>～ケイドロ～　/　ONLINE　02 – 06</small>
 <div id="notice" role="status"></div>
@@ -117,7 +118,7 @@ button,.tile,.file,summary{touch-action:manipulation}
 <div class="row"><b class="fill" id="roomid"></b><button id="copy">招待URL</button><button id="leave">退出</button></div>
 <button id="openIcons">アイコン設定</button><div hidden id="iconRoom"></div><div id="people" class="row"></div>
 <section id="lobby">
-<div id="plan"></div>
+<div class="row"><div class="fill" id="plan"></div><button id="seat" type="button"></button></div>
 <div id="prefs" class="row"><select id="pref"><option value="any">どちらでも</option><option value="red">犯人希望</option><option value="blue">警察希望</option></select><button id="ready" class="go">準備完了</button></div>
 <div id="owner"><div class="row"><select id="mode"><option>希望優先・重複時抽選</option><option>完全ランダム</option></select><select id="split"><option>犯人1・警察4</option><option>犯人2・警察3</option></select></div><button id="start" class="go">全員揃ったら開始</button></div>
 </section>
@@ -129,7 +130,7 @@ button,.tile,.file,summary{touch-action:manipulation}
 <button id="reset">待機室へ戻す</button>
 </section>
 <div id="chatSpace"></div><section id="chat"><b>通信</b><div id="messages"></div>
-<form id="send" class="row"><select id="channel"><option>全体</option><option>🔒 仲間</option></select><input id="text" enterkeyhint="send" aria-label="メッセージ" class="fill" maxlength="180" placeholder="メッセージ" required><button id="sendButton" class="go">送信</button><button type="button" id="closeChat" aria-label="入力欄を閉じる">×</button></form></section>
+<form autocomplete="off" id="send" class="row"><select id="channel"><option>全体</option><option>🔒 仲間</option></select><textarea rows="1" wrap="off" autocomplete="off" id="text" enterkeyhint="send" aria-label="メッセージ" class="fill" maxlength="180" placeholder="メッセージ" required></textarea><button id="sendButton" class="go">送信</button><button type="button" id="closeChat" aria-label="入力欄を閉じる">×</button></form></section>
 </main>
 <details id="guide"><summary>遊び方・勝利条件</summary>
 <p><b>全12ラウンド</b>　犯人 → ヘリの番号順。緑のマスを選び「確定」。</p>
@@ -137,7 +138,7 @@ button,.tile,.file,summary{touch-action:manipulation}
 <p><b>警察</b>　各機で移動か捜索を1回。移動は縦横に計1〜2マス。捜索は真下か上下左右の1マス。犯人がいれば確保。</p>
 <p><b>手がかり</b>　目は捜索済み。足跡は通過の印で、金は1手目、オレンジは6手目。</p>
 <p><b>勝敗</b>　全員確保で警察の勝ち。全員逃げ切れば犯人の勝ち。2人のうち1人だけ逃げ切れば引き分け。</p>
-</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.17</footer>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.18</footer>
 <script>
 const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
 const $=id=>document.getElementById(id)
@@ -300,6 +301,10 @@ $('leave').onclick=()=>{
  }else if(confirm('退出しますか？'))api('leave')
 }
 const user=uid=>s.users.find(v=>v.uid===uid)
+$('seat').onclick=async()=>{
+ const watch=!user(s.me).watch
+ if(await api('seat',{watch}))note(watch?'観戦に切り替えました':'参加に切り替えました。準備完了を押してください')
+}
 $('ready').onclick=()=>api('ready',{ready:!user(s.me).ready,pref:$('pref').value})
 $('start').onclick=()=>api('start',{random:!!$('mode').selectedIndex,two:!!$('split').selectedIndex})
 $('reset').onclick=()=>{if(confirm('全員を待機室に戻します。対戦とチャットを消去しますか？'))api('reset')}
@@ -343,6 +348,15 @@ $('sendButton').onpointerdown=e=>{if(document.activeElement===input)e.preventDef
 $('channel').addEventListener('change',()=>{if(chat.classList.contains('typing'))input.focus({preventScroll:true})})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&s)api('read')})
 if(sessionStorage.ngClosed){sessionStorage.removeItem('ngClosed');note('部屋が解散または終了しました。')}
+input.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){
+  e.preventDefault()
+  if(!e.repeat)$('send').requestSubmit()
+ }
+})
+input.addEventListener('input',e=>{
+ if(!e.isComposing&&input.value.includes('\n'))input.value=input.value.replace(/\n/g,' ')
+})
 $('send').onsubmit=async e=>{
  e.preventDefault();const text=$('text').value
  if(text.trim()&&await api('chat',{text,private:!!$('channel').selectedIndex})&&$('text').value===text)$('text').value=''
@@ -434,6 +448,9 @@ function render(){
  $('roomid').textContent='ROOM '+s.code
  $('people').innerHTML=s.users.map(u=>'<span class="tag">'+avatar(u)+esc(u.name)+(u.uid===s.me?' (自分)':'')+(u.uid===s.host?' ♛':'')+(u.watch?' 👁':lobby?u.ready?' ✓':'':u.role==='red'?s.caught.includes(u.uid)?' 確保':' 🚗':' 🚁')+'</span>').join('')
  $('lobby').hidden=!lobby;$('game').hidden=lobby
+ const full=me.watch?count>=6:s.users.length-count>=15
+ $('seat').disabled=full
+ $('seat').textContent=me.watch?(full?'参加枠満席':'参加に切り替え'):(full?'観戦席満席':'観戦に切り替え')
  $('prefs').hidden=me.watch;$('owner').hidden=!host;$('split').hidden=count!==5
  $('plan').textContent=count+'/6 人　'+(count<5?'5×5':'8×8')+'　観戦 '+(s.users.length-count)+'/15'
  $('ready').textContent=me.ready?'準備取消':'準備完了';$('pref').disabled=!!me.ready
