@@ -1,4 +1,4 @@
-# Hide＆Hunt ～ケイドロ～ v0.1.2 ｜ 導入手順
+# Hide＆Hunt ～ケイドロ～ v0.1.5 ｜ 導入手順
 
 友人同士で遊ぶ招待制の試作版。既存のゲームとは別のリポジトリ・Worker・D1を作ってください。GitHubに載せるファイルは index.html だけです。
 
@@ -10,14 +10,14 @@
 Cloudflare ダッシュボードで D1 データベースを新規作成（例 hide-hunt）。対象の Console で schema.sql の全文を実行。複数文を受け付けない場合は、セミコロンで区切った2文を順番に実行してください。既存テーブルの削除はありません。
 
 ## 2　Cloudflare Workers
-Workers & Pages で新しい Worker を作成（例 hide-hunt-api）。コード編集で初期コードを全て消し、workers.js の全文に置き換えてデプロイ。Bindings で D1 database を追加し、変数名は大文字の DB 、接続先は手順1の hide-hunt を指定して保存・デプロイ。公開された https:// から始まる workers.dev のURLをコピー。直接開いて Hide＆Hunt ～ケイドロ～ v0.1.2 が出ればWorkerは起動しています。DB接続確認は部屋作成時に行います。
+Workers & Pages で新しい Worker を作成（例 hide-hunt-api）。コード編集で初期コードを全て消し、workers.js の全文に置き換えてデプロイ。Bindings で D1 database を追加し、変数名は大文字の DB 、接続先は手順1の hide-hunt を指定して保存・デプロイ。公開された https:// から始まる workers.dev のURLをコピー。直接開いて Hide＆Hunt ～ケイドロ～ v0.1.5 が出ればWorkerは起動しています。DB接続確認は部屋作成時に行います。
 
 ## 3　GitHub Pages
-GitHub に新しいリポジトリ hide-hunt を作成。index.html の全文を貼り付け、次の1行の引用符内だけを自分のWorker URLに変更します。
+GitHub に新しいリポジトリ hide-hunt を作成。index.html の全文を貼り付け、保存してください。以下の接続先は設定済みです。
 
-    const API='https://YOUR-WORKER.workers.dev'
+    const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
 
-ルート直下の index.html として main に保存。Settings → Pages → Deploy from a branch → main → / (root) → Save。公開先は https://ユーザー名.github.io/hide-hunt/ です。APIキー、D1のID、パスワードの記入は不要です。
+ルート直下の index.html として main に保存。Settings → Pages → Deploy from a branch → main → / (root) → Save。公開先は https://jellyfish-free.github.io/hide-hunt/ です。APIキー、D1のID、パスワードの記入は不要です。
 
 ## 4　動作確認
 1. 端末Aで名前を入力し部屋を作る。招待URLを端末Bへ共有し、別名で参加。1台の場合は別ブラウザを使用。同じブラウザの通常タブ同士は同一人物です。

@@ -27,6 +27,11 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 .tile .cross{position:absolute;right:0;top:0}.tile .cross .av{width:clamp(15px,4.5vw,31px);height:clamp(15px,4.5vw,31px);font-size:11px}.tile .cross:after{font-size:clamp(22px,6vw,42px);-webkit-text-stroke:1px white}
 .nums{position:absolute;bottom:1px;left:1px;display:flex;gap:1px}.nums span,.badge{background:#ff9686;color:#101825;font:bold clamp(10px,2.6vw,14px)/1.2 system-ui;border-radius:4px;padding:0 2px}.nums .alt,.alt{background:#ffe082}
 #routes{overflow-wrap:anywhere}#actions button{flex:1}
+.marks{position:absolute;right:2px;top:1px;display:flex;gap:1px;pointer-events:none}
+.print{display:inline-block;vertical-align:middle;width:clamp(14px,3.7vw,24px);height:auto;color:#e4e9ed;filter:drop-shadow(0 1px 1px #07111d)}
+.print.gold{color:#ffda35}.print.orange{color:#ff842c}.key{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px}
+.marks:has(svg+svg) svg{width:clamp(9px,2.4vw,14px)}
+.tile:has(.cross) .marks{left:1px;right:auto;top:30%}
 </style>
 <h1>Hide<b>＆</b>Hunt</h1><small>～ケイドロ～　/　ONLINE　02 – 06</small>
 <div id="notice" role="status"></div>
@@ -52,7 +57,7 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 <section hidden id="game">
 <div class="row"><b class="fill" id="round"></b><button id="peek"></button></div>
 <div id="turn"></div><div class="row" id="actions"><button id="fly">🚁 移動</button><button id="scan">◎ 捜索</button></div>
-<div id="map"><div id="grid"></div><div id="capture" hidden role="button" tabindex="0"></div></div><div class="row"><span class="fill" id="pick"></span><button class="go" id="confirm">確定</button></div>
+<div class="key" id="traceKey"></div><div id="map"><div id="grid"></div><div id="capture" hidden role="button" tabindex="0"></div></div><div class="row"><span class="fill" id="pick"></span><button class="go" id="confirm">確定</button></div>
 <div id="paths"></div><small>捜索記録　/　最新順</small><div id="log"></div>
 <button id="reset">待機室へ戻す</button>
 </section>
@@ -62,11 +67,11 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 <details><summary>遊び方・勝利条件</summary>
 <p>2〜4人は5×5、5〜6人は8×8。全員12ラウンド制。5人の配役は部屋主が選択。6人は必ず犯人2人。希望が偏ると抽選で調整します。</p>
 <p>各ラウンドは犯人全員→ヘリ番号順。自分の番に緑の区画を選んで確定。A1が北西で右が東、下が南。斜め移動はできません。</p>
-<p>🚗 犯人は初回にヘリのいない任意の区画に潜伏。以降は上下左右に1区画進みます。待機と自分の通った区画への再訪は禁止。移動先がなくなると次の自分の手番に自動確保。ヘリのいる別区画へは進入不可。仲間との同居可。3ラウンドごとに潜伏地区が公開されます。5×5の中央列は西、中央行は北です。</p>
+<p>🚗 犯人は初回にヘリのいない任意の区画に潜伏。以降は上下左右に1区画進みます。待機と自分の通った区画への再訪は禁止。移動先がなくなると次の自分の手番に自動確保。ヘリのいる別区画へは進入不可。仲間との同居可。</p>
 <p>🚁 警察はヘリ1機につき移動か捜索の片方だけ。移動は2区画以内（待機可・他機との同居不可）。捜索は直下か上下左右の1区画。移動だけでは捕まりません。警察1人なら全3機を担当、2人なら3機目を交代、3人以上は各1機です。</p>
-<p>捜索地点にいる犯人は全員確保。不在なら隣接反応、次に過去2手の痕跡を判定。確保された犯人は移動終了。全員確保で警察、第12ラウンドの警察の行動後に1人でも残れば犯人の勝利。確保された犯人の経路は初期位置を1として公開。終了時に全経路を公開します。</p>
+<p>捜索地点にいる犯人は全員確保。犯人が去ってから2ラウンド以内に捜索すると足跡が残り、試合終了まで全員に見えます。確保された犯人は移動終了。全員確保で警察、第12ラウンドの警察の行動後に1人でも残れば犯人の勝利。確保された犯人の経路は初期位置を1として公開。終了時に全経路を公開します。</p>
 <p>観戦は最大15人。視点切替は自由。全体発言は警察が青、犯人が赤、観戦者がグレー。🔒仲間は犯人のみ。試合開始・待機室への復帰でチャットは消えます。</p>
-</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.2</footer>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.5</footer>
 <script>
 const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
 const $=id=>document.getElementById(id)
@@ -100,7 +105,6 @@ $('image').onchange=async e=>{
 let chain=Promise.resolve()
 function api(op,extra={}){
  const run=async()=>{
- if(API.includes('YOUR-WORKER')){note('index.html の API を設定してください');return}
  if(!s&&!['create','join'].includes(op))return
  try{
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key,peek,code:s?.code,rev:s?.rev,...extra}),signal:AbortSignal.timeout(12000)})
@@ -145,6 +149,8 @@ for(const a of ['fly','scan'])$(a).onclick=()=>{action=a;cell=null;render()}
 const captureKey=()=>s.game+'-'+s.caught.join(',')
 $('capture').onclick=()=>{dismissed=captureKey();$('capture').hidden=true}
 $('capture').onkeydown=e=>{if(['Enter',' '].includes(e.key))$('capture').click()}
+const printIcon=k=>'<svg class="print '+k+'" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="'+({gold:'1手目の痕跡',orange:'6手目の痕跡',normal:'痕跡'})[k]+'"><g transform="rotate(-12 6 15)"><ellipse cx="6" cy="12" rx="4" ry="6"/><rect x="3" y="19" width="6" height="4" rx="2"/></g><g transform="rotate(12 17 8)"><ellipse cx="17" cy="6" rx="4" ry="6"/><rect x="14" y="13" width="6" height="4" rx="2"/></g></svg>'
+$('traceKey').innerHTML='痕跡　'+printIcon('gold')+'1手目　'+printIcon('orange')+'6手目　'+printIcon('normal')+'その他'
 const crossed=u=>'<span class="cross">'+avatar(u)+'</span>'
 const verbs={police:'移動 または 捜索',hide:'潜伏先を選択',fly:'移動先を選択',scan:'捜索地点を選択'}
 function render(){
@@ -191,6 +197,7 @@ function render(){
   if(nums)btn.innerHTML+='<div class="nums">'+nums+'</div>'
   const at=caught.filter(u=>s.paths[u.uid].at(-1)===i)
   if(at.length)btn.innerHTML+=crossed(at.at(-1))
+  if(s.traces?.[i])btn.innerHTML+='<span class="marks">'+s.traces[i].map(printIcon).join('')+'</span>'
   btn.disabled=!opts.includes(i)
   btn.onclick=()=>{cell=i;render()}
   g.append(btn)

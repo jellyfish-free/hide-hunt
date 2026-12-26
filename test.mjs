@@ -8,7 +8,7 @@ db.exec(readFileSync('schema.sql','utf8'))
 const env={DB:{prepare:q=>({bind:(...a)=>({first:()=>db.prepare(q).get(...a),run:()=>({meta:db.prepare(q).run(...a)})})})}}
 if(process.argv.includes('--serve')){
  createServer(async(req,res)=>{
- if(req.method==='GET')return res.end(readFileSync('index.html','utf8').replace('https://YOUR-WORKER.workers.dev','/api'))
+ if(req.method==='GET')return res.end(readFileSync('index.html','utf8').replace('https://hide-hunt-api.jinchyo-hiromi.workers.dev','/api'))
  let body='';for await(const c of req)body+=c
  res.end(await (await worker.fetch({json:()=>JSON.parse(body)},env)).text())
  }).listen(8998,'127.0.0.1')
@@ -41,12 +41,25 @@ for(const [n,two] of [[2],[3],[4],[5,false],[5,true],[6]]){
  const cell=s.turn.kind==='hide'?route[s.round-1]:s.heli[s.turn.h]
  if(s.turn.kind==='hide'&&s.round>1)assert.ok(!s.options.includes(route[s.round-2]))
  const move={cell,action:'fly',step:s.step}
+ if(n===2&&s.turn.h===0){
+  if([2,3,7].includes(s.round)){move.action='scan';move.cell=({2:5,3:6,7:12})[s.round]}
+  if(s.round===1)move.cell=5
+  if(s.round===6){move.action='scan';move.cell=7}
+  if(s.round===5)move.cell=7
+ }
  s=await api(i,'act',move)
  assert.ok(!s.error,s.error)
+ assert.ok(!s.logs.some(x=>/電波傍受|地区|隣接/.test(x)))
  assert.ok((await api(i,'act',move)).error)
  }
  assert.equal(s.winner,'犯人');assert.equal(s.round,12);assert.equal(s.step,12*(s.heli.length+Object.keys(s.paths).length))
- await api(0,'reset')
+ if(n===2){
+  assert.ok(s.logs.includes('R6 C2 捜索 ・ 何も見つからなかった'))
+  assert.deepEqual(s.traces,{5:['gold'],6:['normal'],12:['orange']})
+  assert.ok(s.logs.some(x=>x==='R2 A2 捜索 ・ 痕跡発見'))
+  assert.deepEqual((await api(n,'read')).traces,s.traces)
+ }
+ assert.deepEqual((await api(0,'reset')).traces,{})
  for(let i=0;i<n;i++)await api(i,'ready',{ready:true,pref:i?'any':'red'})
  s=await api(0,'start',{two})
  while(s.phase==='play'){
