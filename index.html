@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hide＆Hunt ～ケイドロ～</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:16px;max-width:760px;background:radial-gradient(ellipse at top left,#15374a,transparent 65%),#091523;color:#e6f2f6;font:15px/1.6 system-ui;min-height:100vh}
+h1{font:italic 950 clamp(32px,8vw,54px)/1 system-ui;letter-spacing:-2px;margin:16px 0 5px}b,summary{color:#6cead9}small,footer{color:#a6bdcc;letter-spacing:1px}section,details{padding:15px;background:#112538;border:1px solid #2a465b;border-radius:16px;margin:12px 0}
+input,select,button,.file{font:inherit;color:inherit;background:#203e55;border:1px solid #46617a;border-radius:9px;padding:9px;min-width:0}
+button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:disabled{opacity:.55;cursor:default}
+.go{color:#07252e;background:#6cead9;font-weight:bold;border-color:transparent}
+.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 0}.fill{flex:1}.av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;vertical-align:middle;font-weight:bold;color:white;object-fit:cover;margin-right:5px;flex:none}
+#home{max-width:490px;margin:26px auto}#home input{width:100%}#home button{margin:4px 0}#home hr{border:0;border-top:1px solid #375067;margin:20px 0}
+#grid{display:grid;gap:3px;margin:10px auto;max-width:540px}
+.tile{position:relative;aspect-ratio:1;padding:0;border-radius:6px;background:linear-gradient(135deg,#29465c,#193045);display:flex;align-items:center;justify-content:center;font-size:clamp(11px,3vw,18px);font-weight:bold}
+.tile:disabled{opacity:1;color:#9cb6c7}.tile:not(:disabled){border-color:#69dece;background:#155156;color:white}
+.tile i{position:absolute;top:0;left:2px;font:10px system-ui}.tile em{position:absolute;bottom:0;right:1px;color:#ff9d99;font: bold 11px system-ui}
+.tile.path{box-shadow:inset 0 -3px #eb8279}.tile.chosen{outline:2px solid #ffda69;z-index:1}
+#log,#messages{overflow:auto;overflow-wrap:anywhere;max-height:175px;font-size:14px}
+#messages{background:white;color:#344455;border-radius:10px;min-height:70px}
+.msg{padding:5px 8px}.private{background:#FDE8E8!important;color:black!important}
+#notice{position:sticky;top:5px;background:#ffdaa0;color:#262124;z-index:3;border-radius:8px;padding:0 8px}
+[hidden]{display:none!important}footer{text-align:center}#game{padding:10px}.tag{background:#213b52;padding:4px 8px;border-radius:20px;font-size:13px}
+</style>
+<h1>Hide<b>＆</b>Hunt</h1><small>～ケイドロ～　/　ONLINE　02 – 06</small>
+<div id="notice" role="status"></div>
+<section id="home">
+<b>01　プレイヤー設定</b>
+<div class="row"><span id="preview"></span><input class="fill" id="nick" placeholder="名前（12文字まで）" maxlength="12"></div>
+<label class="file">画像を選ぶ<input type="file" hidden id="image" accept="image/*"></label>
+<button id="clear">自動アイコンに戻す</button>
+<hr><b>02　ルーム</b>
+<div class="row"><button class="go fill" id="create">新しい部屋を作る</button></div>
+<input id="code" placeholder="部屋番号（8桁）" maxlength="8">
+<div class="row"><button class="fill" id="join">参加・再接続</button><button id="watch">観戦する</button></div>
+<small>招待された方は部屋番号で入室。観戦中は潜伏先やルートを全体チャットに書かないでね。</small>
+</section>
+<main hidden id="room">
+<div class="row"><b class="fill" id="roomid"></b><button id="copy">招待URL</button><button id="leave">退出</button></div>
+<div id="people" class="row"></div>
+<section id="lobby">
+<div id="plan"></div>
+<div id="prefs" class="row"><select id="pref"><option value="any">どちらでも</option><option value="red">犯人希望</option><option value="blue">警察希望</option></select><button id="ready" class="go">準備完了</button></div>
+<div id="owner"><div class="row"><select id="mode"><option>希望優先・重複時抽選</option><option>完全ランダム</option></select><select id="split"><option>犯人1・警察4</option><option>犯人2・警察3</option></select></div><button id="start" class="go">全員揃ったら開始</button></div>
+</section>
+<section hidden id="game">
+<div class="row"><b class="fill" id="round"></b><button id="peek"></button></div>
+<div id="turn"></div><div id="grid"></div><div class="row"><span class="fill" id="pick"></span><button class="go" id="confirm">確定</button></div>
+<div id="paths"></div><small>捜査記録　/　最新順</small><div id="log"></div>
+<button id="reset">待機室へ戻す</button>
+</section>
+<section><b>通信</b><div id="messages"></div>
+<form id="send" class="row"><select id="channel"><option>全体</option><option>🔒 仲間</option></select><input id="text" class="fill" maxlength="180" placeholder="メッセージ" required><button class="go">送信</button></form></section>
+</main>
+<details><summary>遊び方・勝利条件</summary>
+<p>2〜4人は5×5で9ラウンド。5〜6人は8×8で犯人1人なら11、2人なら13ラウンド。5人の配役は部屋主が選択。6人は必ず犯人2人。希望が偏ると抽選で調整します。</p>
+<p>各ラウンドは犯人全員→ヘリ番号順。自分の番に緑の区画を選んで確定。A1が北西で右が東、下が南。斜め移動はできません。</p>
+<p>🚗 犯人は初回にヘリのいない任意の区画に潜伏。以降は上下左右に1区画進むか待機。ヘリのいる別区画へは進入不可。仲間との同居可。3ラウンドごとに潜伏地区が公開されます。5×5の中央列は西、中央行は北です。</p>
+<p>🚁 警察はヘリごとに合計2区画以内で移動（待機可・他機との同居不可）。その後、直下か上下左右の1区画を捜査。移動だけでは捕まりません。警察1人なら全3機を担当、2人なら3機目を交代、3人以上は各1機です。</p>
+<p>捜査地点にいる犯人は全員確保。不在なら隣接反応、次に過去2手の痕跡を判定。確保された犯人は移動終了。全員確保で警察、最後まで1人でも残れば犯人の勝利。終了時に全経路を公開します。</p>
+<p>観戦は最大15人。視点切替は自由。全体発言は警察が青、犯人が赤、観戦者がグレー。🔒仲間は犯人のみ。試合開始・待機室への復帰でチャットは消えます。</p>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.1</footer>
+<script>
+const API='https://YOUR-WORKER.workers.dev'
+const $=id=>document.getElementById(id)
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const save=localStorage
+const key=save.ngKey ||= crypto.randomUUID()
+let icon=save.ngIcon||'',s=null,peek=false,busy=false,cell=null,timer
+$('nick').value=save.ngName||''
+$('code').value=new URLSearchParams(location.search).get('room')||save.ngRoom||''
+function avatar(u){
+ let hash=0
+ for(const c of u.name)hash=(hash*31+c.codePointAt(0))|0
+ return u.icon?'<img alt="" class="av" src="'+u.icon+'">':'<span class="av" style="background:hsl('+Math.abs(hash)%360+' 51% 38%)">'+esc(Array.from(u.name)[0]||'?')+'</span>'
+}
+function preview(){$('preview').innerHTML=avatar({name:$('nick').value.trim(),icon})}
+preview();$('nick').oninput=preview
+$('clear').onclick=()=>{icon=save.ngIcon='';preview()}
+function note(msg){$('notice').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',5000)}
+$('image').onchange=async e=>{
+ try{
+ const file=e.target.files[0];if(!file)return
+ const im=await createImageBitmap(file),w=Math.min(im.width,im.height)
+ const c=document.createElement('canvas');c.width=c.height=96
+ c.getContext('2d').drawImage(im,(im.width-w)/2,(im.height-w)/2,w,w,0,0,96,96)
+ let data=c.toDataURL('image/webp',.75)
+ if(data.length>15000){c.width=c.height=48;c.getContext('2d').drawImage(im,(im.width-w)/2,(im.height-w)/2,w,w,0,0,48,48);data=c.toDataURL('image/webp',.55)}
+ im.close();if(data.length>15000)throw Error()
+ icon=save.ngIcon=data;preview()
+ }catch{note('別の画像を選択してください')}finally{e.target.value=''}
+}
+let chain=Promise.resolve()
+function api(op,extra={}){
+ const run=async()=>{
+ if(API.includes('YOUR-WORKER')){note('index.html の API を設定してください');return}
+ if(!s&&!['create','join'].includes(op))return
+ try{
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key,peek,code:s?.code,rev:s?.rev,...extra}),signal:AbortSignal.timeout(12000)})
+ const v=await response.json()
+ if(v.error){note(v.error);return}
+ if(v.left){delete save.ngRoom;location.href=location.pathname;return}
+ if(!v.same){
+ if(s?.step!==v.step)cell=null; if(s?.phase!==v.phase){cell=null;$('channel').selectedIndex=0;$('text').className='fill';$('text').value=''}
+ s=v;save.ngRoom=s.code;render()
+ }
+ return true
+ }catch{note('通信エラー。接続先・D1設定を確認してください')}
+ }
+ return chain=chain.then(run,run)
+}
+async function enter(op,watch=false){
+ if(s||busy)return
+ busy=true
+ const name=save.ngName=$('nick').value.trim()
+ await api(op,{name,icon,watch,code:$('code').value.trim().toUpperCase()})
+ busy=false
+}
+$('create').onclick=()=>enter('create')
+$('join').onclick=()=>enter('join')
+$('watch').onclick=()=>enter('join',true)
+$('copy').onclick=async()=>{const url=location.origin+location.pathname+'?room='+s.code;try{await navigator.clipboard.writeText(url);note('招待URLをコピーしました')}catch{prompt('招待URL',url)}}
+$('leave').onclick=()=>{if(confirm('退出しますか？ 試合中のプレイヤーはページを閉じて同じ端末から復帰できます。'))api('leave')}
+const user=uid=>s.users.find(v=>v.uid===uid)
+$('ready').onclick=()=>api('ready',{ready:!user(s.me).ready,pref:$('pref').value})
+$('start').onclick=()=>api('start',{random:!!$('mode').selectedIndex,two:!!$('split').selectedIndex})
+$('reset').onclick=()=>{if(confirm('全員を待機室に戻します。対戦とチャットを消去しますか？'))api('reset')}
+$('peek').onclick=async()=>{peek=!peek;if(!await api('read',{rev:-1}))peek=!peek}
+$('confirm').onclick=()=>api('act',{cell,step:s.step})
+$('channel').onchange=()=>{$('text').className=$('channel').selectedIndex?'fill private':'fill'}
+$('send').onsubmit=async e=>{
+ e.preventDefault();const text=$('text').value
+ if(text.trim()&&await api('chat',{text,private:!!$('channel').selectedIndex})&&$('text').value===text)$('text').value=''
+}
+const pos=i=>String.fromCharCode(65+i%s.n)+(Math.floor(i/s.n)+1)
+const verbs={hide:'潜伏先を選択',fly:'移動先を選択',scan:'捜査地点を選択'}
+function render(){
+ const me=user(s.me),host=s.host===s.me,lobby=s.phase==='lobby',ps=s.users.filter(u=>!u.watch),count=ps.length
+ $('home').hidden=true;$('room').hidden=false
+ $('roomid').textContent='ROOM '+s.code
+ $('people').innerHTML=s.users.map(u=>'<span class="tag">'+avatar(u)+esc(u.name)+(u.uid===s.me?' (自分)':'')+(u.uid===s.host?' ♛':'')+(u.watch?' 👁':lobby?u.ready?' ✓':'':u.role==='red'?s.caught.includes(u.uid)?' 確保':' 🚗':' 🚁')+'</span>').join('')
+ $('lobby').hidden=!lobby;$('game').hidden=lobby
+ $('prefs').hidden=me.watch;$('owner').hidden=!host;$('split').hidden=count!==5
+ $('plan').textContent=count+'/6 人　'+(count<5?'5×5':'8×8')+'　観戦 '+(s.users.length-count)+'/15'
+ $('ready').textContent=me.ready?'準備取消':'準備完了';$('pref').disabled=!!me.ready
+ if(me.ready)$('pref').value=s.pref
+ $('start').disabled=count<2||!ps.every(u=>u.ready)
+ $('channel').hidden=me.role!=='red'
+ const messages=$('messages'),bottom=messages.scrollHeight-messages.scrollTop-messages.clientHeight<35
+ messages.innerHTML=s.chat.map(m=>'<div class="msg '+(m.private?'private':'')+'" style="color:'+(m.watch?'#929292':m.role==='red'?'#B52D3A':m.role==='blue'?'#2456A6':'#344455')+'">'+(m.private?'🔒 ':'')+avatar(user(m.uid)||m)+'<strong>'+esc(m.name)+'</strong>　'+esc(m.text)+'</div>').join('')
+ if(bottom)messages.scrollTop=messages.scrollHeight
+ if(lobby)return
+ const t=s.turn
+ $('round').textContent=t?'ROUND '+s.round+' / '+s.limit:s.winner+'の勝利'
+ $('peek').hidden=!me.watch||!t;$('peek').textContent=s.paths?'犯人視点 → 警察へ':'警察視点 → 犯人へ'
+ $('reset').hidden=!host
+ $('turn').textContent=t?(t.uid===s.me?'あなた':user(t.uid).name)+' の番　'+(t.h===undefined?'':'ヘリ'+(t.h+1)+' ')+verbs[t.kind]:'全経路を公開しました'
+ $('log').innerHTML=s.logs.map(l=>'<div>'+esc(l)+'</div>').join('')
+ const paths=Object.entries(s.paths||{})
+ $('paths').innerHTML=paths.map(([uid,path],k)=>'<div>車'+(k+1)+' '+esc(user(uid)?.name||'退出')+'　'+path.map(pos).join(' → ')+'</div>').join('')
+ const g=$('grid');g.style.gridTemplateColumns='repeat('+s.n+',1fr)';g.replaceChildren()
+ for(let i=0;i<s.n*s.n;i++){
+  const btn=document.createElement('button'),h=s.heli.indexOf(i)
+  const cars=paths.map(([uid,p],k)=>p.at(-1)===i&&!s.caught.includes(uid)?k+1:'').filter(Boolean)
+  btn.className='tile'+(paths.some(([,p])=>p.includes(i))?' path':'')+(cell===i?' chosen':'')
+  btn.innerHTML='<i>'+pos(i)+'</i>'+(h<0?'':'🚁'+(h+1))+(cars.length?'<em>車'+cars.join('·')+'</em>':'')
+  btn.disabled=!s.options.includes(i)
+  btn.onclick=()=>{cell=i;render()}
+  g.append(btn)
+ }
+ $('pick').textContent=cell===null?s.options.length?'緑の区画を選択':'':pos(cell)
+ $('confirm').hidden=!s.options.length;$('confirm').disabled=cell===null
+}
+async function poll(){if(s&&!document.hidden)await api('read');setTimeout(poll,3000)}
+poll()
+</script></html>
