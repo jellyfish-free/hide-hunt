@@ -50,14 +50,26 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 .tile:has(.nums) .eye{left:auto;right:1px}
 .tile:has(.nums):has(em) .eye{bottom:32%;left:0}
 .searchKey{text-align:center;color:#afcee1;font-size:12px;margin:3px 0}
+
+#log{line-height:1.6;max-height:6.4em}
+html{background:#091523}
+body{background:none;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#03101e55,#03101e70),url("background.webp") center center/cover no-repeat}
+section,details{background:rgba(10,30,48,.81)}
+h1,body>small,#roomid{text-shadow:0 1px 6px #000}
+.portrait+.av{display:none}
+#choices{max-height:170px;overflow:auto}
+#choices .av{margin:0;width:44px;height:44px}
+#choices button{padding:4px}
+#preview .av{width:46px;height:46px}
+#iconRoom{padding:10px;background:#102539;border-radius:12px}
 </style>
 <h1>Hide<b>＆</b>Hunt</h1><small>～ケイドロ～　/　ONLINE　02 – 06</small>
 <div id="notice" role="status"></div>
 <section id="home">
 <b>01　プレイヤー設定</b>
 <div class="row"><span id="preview"></span><input class="fill" id="nick" placeholder="名前（12文字まで）" maxlength="12"></div>
-<label class="file">画像を選ぶ<input type="file" hidden id="image" accept="image/*"></label>
-<button id="clear">自動アイコンに戻す</button>
+<div id="iconEditor"><div class="row"><label class="file">端末から選ぶ<input type="file" hidden id="image" accept="image/*"></label><button id="gallery">登録画像</button><button id="clear">自動に戻す</button></div><div id="choices" class="row" hidden></div><small>個人画像 → 同名の登録画像 → 名前の頭文字の順に表示</small></div>
 <hr><b>02　ルーム</b>
 <div class="row"><button class="go fill" id="create">新しい部屋を作る</button></div>
 <input id="code" placeholder="部屋番号（8桁）" maxlength="8">
@@ -66,7 +78,7 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 </section>
 <main hidden id="room">
 <div class="row"><b class="fill" id="roomid"></b><button id="copy">招待URL</button><button id="leave">退出</button></div>
-<div id="people" class="row"></div>
+<button id="openIcons">アイコン設定</button><div hidden id="iconRoom"></div><div id="people" class="row"></div>
 <section id="lobby">
 <div id="plan"></div>
 <div id="prefs" class="row"><select id="pref"><option value="any">どちらでも</option><option value="red">犯人希望</option><option value="blue">警察希望</option></select><button id="ready" class="go">準備完了</button></div>
@@ -91,7 +103,7 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 <p>水色の目は警察が捜索した区画です。空振りでも試合終了まで残ります。捜索後に犯人が移動してくることもあります。</p>
 <p>捜索地点にいる犯人は全員確保。犯人が去ってから2ラウンド以内に捜索すると足跡が残り、試合終了まで全員に見えます。確保された犯人は移動終了。全員確保で警察、第12ラウンドの警察の行動後に1人でも残れば犯人の勝利。確保された犯人の経路は初期位置を1として公開。終了時に全経路を公開します。</p>
 <p>観戦は最大15人。視点切替は自由。全体発言は警察が青、犯人が赤、観戦者がグレー。🔒仲間は犯人のみ。試合開始・待機室への復帰でチャットは消えます。</p>
-</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.7</footer>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.9</footer>
 <script>
 const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
 const $=id=>document.getElementById(id)
@@ -101,26 +113,103 @@ const key=save.ngKey ||= crypto.randomUUID()
 let icon=save.ngIcon||'',s=null,peek=false,busy=false,cell=null,timer
 $('nick').value=save.ngName||''
 $('code').value=new URLSearchParams(location.search).get('room')||save.ngRoom||''
+function note(msg){$('notice').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',5000)}
+function slot(){return 'ngPersonal:'+($('nick').value.trim())}
+if(save.ngIcon&&save.ngName&&!save.getItem('ngPersonal:'+save.ngName)){
+ save.setItem('ngPersonal:'+save.ngName,save.ngIcon);save.removeItem('ngIcon')
+}
+const failed=new Set()
+const iconNames={"椿": "tsubaki", "仮屋": "kariya", "新田": "nitta", "梧桐": "goto", "影澤": "kagezawa", "水野": "mizuno", "ロウ": "lowell", "音桜": "neozakura", "阪下": "sakashita", "古籐": "koto", "ひろむ": "hiromu", "武儀": "bugi", "不知火": "shiranui", "鳴神": "narukami", "十三": "juzo", "青田": "aota", "虎太郎": "kotaro", "久遠": "kuze", "八谷": "yatani", "水城": "mizuki", "佐伯": "saeki", "古藤": "koto", "八角": "goto"}
+function named(n){
+ const norm=n.normalize('NFKC').replace(/\s/g,'').toLowerCase()
+ const match=Object.keys(iconNames).find(k=>norm.startsWith(k))
+ const slug=match?iconNames[match]:Object.values(iconNames).find(k=>norm===k||(k==='lowell'&&norm.startsWith(k)))
+ return slug?'icons/'+slug+'.webp':''
+}
+function sources(n){
+ if(!n||/[\\/]/.test(n))return []
+ const file=encodeURIComponent(n)+'.webp'
+ return [...new Set([named(n),'icons/'+file,'icon/'+file])].filter(Boolean)
+}
 function avatar(u){
  let hash=0
  for(const c of u.name)hash=(hash*31+c.codePointAt(0))|0
- return u.icon?'<img alt="" class="av" src="'+u.icon+'">':'<span class="av" style="background:hsl('+Math.abs(hash)%360+' 51% 38%)">'+esc(Array.from(u.name)[0]||'?')+'</span>'
+ const initials='<span class="av" style="background:hsl('+Math.abs(hash)%360+' 51% 38%)">'+esc(Array.from(u.name)[0]||'?')+'</span>'
+ const pool=u.icon?[u.icon]:sources(u.name).filter(x=>!failed.has(x))
+ const src=pool.shift()
+ if(!src||failed.has(src))return initials
+ return '<img alt="" class="av portrait" data-next="'+pool.join('|')+'" src="'+src+'">'+initials
 }
-function preview(){$('preview').innerHTML=avatar({name:$('nick').value.trim(),icon})}
-preview();$('nick').oninput=preview
-$('clear').onclick=()=>{icon=save.ngIcon='';preview()}
-function note(msg){$('notice').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',5000)}
-$('image').onchange=async e=>{
+document.addEventListener('error',e=>{
+ const im=e.target
+ if(im.classList?.contains('portrait')){failed.add(im.getAttribute('src'));const rest=im.dataset.next.split('|').filter(Boolean)
+ if(rest.length){im.src=rest.shift();im.dataset.next=rest.join('|')}else im.remove()}
+},true)
+function preview(){
+ icon=save.getItem(slot())||''
+ $('preview').innerHTML=avatar({name:$('nick').value.trim(),icon})
+}
+preview()
+let debounce
+$('nick').oninput=()=>{clearTimeout(debounce);$('preview').textContent='';debounce=setTimeout(preview,450)}
+let converting=false
+async function changeIcon(data){
+ if(s&&!await api('icon',{icon:data}))return
+ save.setItem(slot(),data);preview()
+ if(s)note('アイコンを更新しました')
+}
+$('clear').onclick=()=>changeIcon('')
+$('openIcons').onclick=()=>{
+ $('iconRoom').hidden=!$('iconRoom').hidden
+}
+async function convertIcon(file){
+ if(converting||busy)return
+ if(!$('nick').value.trim()){note('先に名前を入力してください');return}
+ converting=true;$('nick').disabled=true
  try{
- const file=e.target.files[0];if(!file)return
- const im=await createImageBitmap(file),w=Math.min(im.width,im.height)
- const c=document.createElement('canvas');c.width=c.height=96
- c.getContext('2d').drawImage(im,(im.width-w)/2,(im.height-w)/2,w,w,0,0,96,96)
- let data=c.toDataURL('image/webp',.75)
- if(data.length>15000){c.width=c.height=48;c.getContext('2d').drawImage(im,(im.width-w)/2,(im.height-w)/2,w,w,0,0,48,48);data=c.toDataURL('image/webp',.55)}
- im.close();if(data.length>15000)throw Error()
- icon=save.ngIcon=data;preview()
- }catch{note('別の画像を選択してください')}finally{e.target.value=''}
+ const source=URL.createObjectURL(file)
+ const im=new Image()
+ try{im.src=source;await im.decode()}finally{URL.revokeObjectURL(source)}
+ const w=Math.min(im.naturalWidth,im.naturalHeight)
+ const c=document.createElement('canvas')
+ for(const size of [96,64,48,32]){
+  c.width=c.height=size
+  c.getContext('2d').drawImage(im,(im.naturalWidth-w)/2,(im.naturalHeight-w)/2,w,w,0,0,size,size)
+  const data=c.toDataURL('image/webp',.82)
+  if(data.length<=15000){await changeIcon(data);return}
+ }
+ throw Error()
+ }catch{note('画像を読み込めません。別の画像を選んでください')}
+ finally{converting=false;$('nick').disabled=false}
+}
+$('image').onchange=e=>{const f=e.target.files[0];if(f)convertIcon(f);e.target.value=''}
+$('gallery').onclick=async()=>{
+ const list=$('choices')
+ list.hidden=!list.hidden
+ if(list.hidden)return
+ list.textContent='読み込み中…'
+ try{
+  const files=[...new Set(Object.values(iconNames))].map(k=>({dir:'icons',name:k+'.webp'}))
+  async function extras(dir){
+   try{
+    const r=await fetch('https://api.github.com/repos/jellyfish-free/hide-hunt/contents/'+dir+'?ref=main',{signal:AbortSignal.timeout(4000)})
+    if(!r.ok)return []
+    return (await r.json()).filter(f=>f.type==='file'&&/\.(webp|png|jpe?g)$/i.test(f.name)).map(f=>({dir,name:f.name}))
+   }catch{return []}
+  }
+  const added=Promise.all(['icons','icon'].map(extras))
+  list.replaceChildren()
+  if(!files.length)list.textContent='登録画像はまだありません'
+  function add(f){
+   const btn=document.createElement('button'),img=new Image()
+   img.src=f.dir+'/'+encodeURIComponent(f.name);img.alt=f.name;img.loading='lazy';img.className='av'
+   btn.append(img);btn.title=f.name
+   btn.onclick=async()=>{try{const res=await fetch(img.src);if(!res.ok)throw Error();await convertIcon(await res.blob())}catch{note('画像の公開状況を確認してください')}}
+   list.append(btn)
+  }
+  files.forEach(add)
+  for(const f of (await added).flat())if(!files.some(x=>x.name===f.name)){files.push(f);add(f)}
+ }catch{list.textContent='一覧を取得できません。名前による自動表示と端末からの選択は使えます。'}
 }
 let chain=Promise.resolve()
 function api(op,extra={}){
@@ -133,6 +222,11 @@ function api(op,extra={}){
  if(v.left){delete save.ngRoom;location.href=location.pathname;return}
  if(!v.same){
  if(s?.step!==v.step){cell=null;action='fly'} if(s?.phase!==v.phase){cell=null;$('channel').selectedIndex=0;$('text').className='fill';$('text').value=''}
+ if(!s){
+  $('nick').value=v.users.find(x=>x.uid===v.me).name
+  $('iconRoom').append($('preview'),$('iconEditor'))
+  clearTimeout(debounce)
+ }
  s=v;save.ngRoom=s.code;render()
  }
  return true
@@ -141,7 +235,8 @@ function api(op,extra={}){
  return chain=chain.then(run,run)
 }
 async function enter(op,watch=false){
- if(s||busy)return
+ if(s||busy||converting)return
+ preview()
  busy=true
  const name=save.ngName=$('nick').value.trim()
  await api(op,{name,icon,watch,code:$('code').value.trim().toUpperCase()})
@@ -245,6 +340,7 @@ function watchPolice(me,lobby){
 function render(){
  const me=user(s.me),host=s.host===s.me,lobby=s.phase==='lobby',ps=s.users.filter(u=>!u.watch),count=ps.length
  $('home').hidden=true;$('room').hidden=false
+ $('preview').innerHTML=avatar(me)
  $('roomid').textContent='ROOM '+s.code
  $('people').innerHTML=s.users.map(u=>'<span class="tag">'+avatar(u)+esc(u.name)+(u.uid===s.me?' (自分)':'')+(u.uid===s.host?' ♛':'')+(u.watch?' 👁':lobby?u.ready?' ✓':'':u.role==='red'?s.caught.includes(u.uid)?' 確保':' 🚗':' 🚁')+'</span>').join('')
  $('lobby').hidden=!lobby;$('game').hidden=lobby
