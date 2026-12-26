@@ -59,11 +59,13 @@ for(const [n,two] of [[2],[3],[4],[5,false],[5,true],[6]]){
  if(n===2){
   assert.equal(events[3].result,'痕跡発見')
   assert.ok(s.logs.includes('R6 C2 捜索 ・ 何も見つからなかった'))
+  for(const j of [0,blue,n])assert.deepEqual((await api(j,'read')).searched,{5:2,6:3,7:6,12:7})
   assert.deepEqual(s.traces,{5:['gold'],6:['normal'],12:['orange']})
   assert.ok(s.logs.some(x=>x==='R2 A2 捜索 ・ 痕跡発見'))
   assert.deepEqual((await api(n,'read')).traces,s.traces)
  }
  assert.deepEqual((await api(0,'reset')).traces,{})
+ assert.deepEqual((await api(0,'read')).searched,{})
  for(let i=0;i<n;i++)await api(i,'ready',{ready:true,pref:i?'any':'red'})
  s=await api(0,'start',{two})
  while(s.phase==='play'){

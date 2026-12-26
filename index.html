@@ -44,6 +44,12 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 #overlay{position:absolute;inset:0;pointer-events:none;z-index:1}
 .beam{position:absolute;transform-origin:left center;border-top:3px dashed;filter:drop-shadow(0 1px 2px #000)}
 .pin{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;border:2px solid;border-radius:50%;display:grid;place-items:center;background:#071523bb;box-shadow:0 0 14px currentColor;font-size:clamp(17px,4vw,25px)}
+
+.eye{display:inline-block;width:clamp(14px,3.6vw,21px);color:#8bd8ff;vertical-align:middle;filter:drop-shadow(0 1px 1px #061425)}
+.tile .eye{position:absolute;bottom:1px;left:1px;pointer-events:none}
+.tile:has(.nums) .eye{left:auto;right:1px}
+.tile:has(.nums):has(em) .eye{bottom:32%;left:0}
+.searchKey{text-align:center;color:#afcee1;font-size:12px;margin:3px 0}
 </style>
 <h1>Hide<b>＆</b>Hunt</h1><small>～ケイドロ～　/　ONLINE　02 – 06</small>
 <div id="notice" role="status"></div>
@@ -69,7 +75,7 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 <section hidden id="game">
 <div class="row"><b class="fill" id="round"></b><button id="peek"></button></div>
 <div id="turn"></div><div class="row" id="actions"><button id="fly">🚁 移動</button><button id="scan">◎ 捜索</button></div>
-<div id="watchPanel" hidden><div id="report" aria-live="polite"></div><small id="historyLabel"></small><div id="history"></div></div><div class="key" id="traceKey"></div><div id="map"><div id="grid"></div><div id="overlay"></div><div id="capture" hidden role="button" tabindex="0"></div></div><div class="row"><span class="fill" id="pick"></span><button class="go" id="confirm">確定</button></div>
+<div id="watchPanel" hidden><div id="report" aria-live="polite"></div><small id="historyLabel"></small><div id="history"></div></div><div class="key" id="traceKey"></div><div class="searchKey" id="searchKey"></div><div id="map"><div id="grid"></div><div id="overlay"></div><div id="capture" hidden role="button" tabindex="0"></div></div><div class="row"><span class="fill" id="pick"></span><button class="go" id="confirm">確定</button></div>
 <div id="paths"></div><small>捜索記録　/　最新順</small><div id="log"></div>
 <button id="reset">待機室へ戻す</button>
 </section>
@@ -82,9 +88,10 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 <p>🚗 犯人は初回にヘリのいない任意の区画に潜伏。以降は上下左右に1区画進みます。待機と自分の通った区画への再訪は禁止。移動先がなくなると次の自分の手番に自動確保。ヘリのいる別区画へは進入不可。仲間との同居可。</p>
 <p>犯人画面では手番のヘリと捜索可能な区画が青枠になります。確定した移動と捜索が順に再生され、行動ボタンで見返せます。</p>
 <p>🚁 警察はヘリ1機につき移動か捜索の片方だけ。移動は2区画以内（待機可・他機との同居不可）。捜索は直下か上下左右の1区画。移動だけでは捕まりません。警察1人なら全3機を担当、2人なら3機目を交代、3人以上は各1機です。</p>
+<p>水色の目は警察が捜索した区画です。空振りでも試合終了まで残ります。捜索後に犯人が移動してくることもあります。</p>
 <p>捜索地点にいる犯人は全員確保。犯人が去ってから2ラウンド以内に捜索すると足跡が残り、試合終了まで全員に見えます。確保された犯人は移動終了。全員確保で警察、第12ラウンドの警察の行動後に1人でも残れば犯人の勝利。確保された犯人の経路は初期位置を1として公開。終了時に全経路を公開します。</p>
 <p>観戦は最大15人。視点切替は自由。全体発言は警察が青、犯人が赤、観戦者がグレー。🔒仲間は犯人のみ。試合開始・待機室への復帰でチャットは消えます。</p>
-</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.6</footer>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.7</footer>
 <script>
 const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
 const $=id=>document.getElementById(id)
@@ -165,6 +172,8 @@ $('capture').onkeydown=e=>{if(['Enter',' '].includes(e.key))$('capture').click()
 const printIcon=k=>'<svg class="print '+k+'" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="'+({gold:'1手目の痕跡',orange:'6手目の痕跡',normal:'痕跡'})[k]+'"><g transform="rotate(-12 6 15)"><ellipse cx="6" cy="12" rx="4" ry="6"/><rect x="3" y="19" width="6" height="4" rx="2"/></g><g transform="rotate(12 17 8)"><ellipse cx="17" cy="6" rx="4" ry="6"/><rect x="14" y="13" width="6" height="4" rx="2"/></g></svg>'
 $('traceKey').innerHTML='痕跡　'+printIcon('gold')+'1手目　'+printIcon('orange')+'6手目　'+printIcon('normal')+'その他'
 const crossed=u=>'<span class="cross">'+avatar(u)+'</span>'
+const eye='<svg class="eye" viewBox="0 0 24 16" aria-hidden="true"><path fill="currentColor" stroke="#092239" d="M0 8Q12 -7 24 8Q12 23 0 8Z"/><circle cx="12" cy="8" r="5" fill="#092239"/><circle cx="12" cy="8" r="2.4" fill="currentColor"/></svg>'
+$('searchKey').innerHTML=eye+' 捜索済み（空振りを含む）'
 const verbs={police:'移動 または 捜索',hide:'潜伏先を選択',fly:'移動先を選択',scan:'捜索地点を選択'}
 let match='',seen=0,waiting=[],playing=null,playTimer
 function stopWatch(){
@@ -278,6 +287,11 @@ function render(){
   const at=caught.filter(u=>s.paths[u.uid].at(-1)===i)
   if(at.length)btn.innerHTML+=crossed(at.at(-1))
   if(s.traces?.[i])btn.innerHTML+='<span class="marks">'+s.traces[i].map(printIcon).join('')+'</span>'
+  if(s.searched?.[i]){
+   btn.innerHTML+=eye
+   btn.title=pos(i)+'　捜索済み（最終 R'+s.searched[i]+'）'
+   btn.setAttribute('aria-label',btn.title+' '+btn.textContent)
+  }
   btn.disabled=!opts.includes(i)
   btn.onclick=()=>{cell=i;render()}
   g.append(btn)
