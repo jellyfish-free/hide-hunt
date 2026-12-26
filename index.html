@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>Hide＆Hunt ～ケイドロ～</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:16px;max-width:760px;background:radial-gradient(ellipse at top left,#15374a,transparent 65%),#091523;color:#e6f2f6;font:15px/1.6 system-ui;min-height:100vh}
@@ -85,6 +85,21 @@ h1,body>small,#roomid{text-shadow:0 1px 6px #000}
 .pair .cross .av{border-color:#ff8989}
 .pair .cross:after{font-size:clamp(58px,19vw,92px)}
 .pair .cross~b{color:#ffabab}
+html{touch-action:manipulation;overflow-x:clip;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
+input,select{font-size:16px}
+button,.tile,.file,summary{touch-action:manipulation}
+#grid{touch-action:pan-y}
+#send{flex-wrap:nowrap;gap:5px}
+#send>*{padding:9px 6px}
+#sendButton,#closeChat{flex-shrink:0}
+#closeChat{display:none}
+#chat.typing{position:fixed;z-index:8;left:0;right:0;bottom:0;margin:0 auto;width:min(100%,720px);background:#0c2135;padding:8px 10px max(8px,env(safe-area-inset-bottom));box-shadow:0 -5px 20px #07152166;border-radius:15px 15px 0 0}
+.typing #messages{min-height:0;max-height:clamp(0px,calc(var(--visible,100dvh) - 87px),112px);overscroll-behavior:contain}
+.typing #send{margin:6px 0 0}
+.typing #closeChat{display:block}
+.typing>b{display:none}
+#guide p{margin:8px 0}
+@media(max-width:400px){body{padding:10px}#chat{padding:8px}#send>*{padding-inline:4px}#channel{max-width:84px}}
 </style>
 <h1>Hide<b>＆</b>Hunt</h1><small>～ケイドロ～　/　ONLINE　02 – 06</small>
 <div id="notice" role="status"></div>
@@ -113,19 +128,16 @@ h1,body>small,#roomid{text-shadow:0 1px 6px #000}
 <div id="paths"></div><div class="row"><small class="fill">捜索記録　/　最新順</small><button type="button" id="toggleLog" aria-controls="log">隠す</button></div><div id="log"></div>
 <button id="reset">待機室へ戻す</button>
 </section>
-<section><b>通信</b><div id="messages"></div>
-<form id="send" class="row"><select id="channel"><option>全体</option><option>🔒 仲間</option></select><input id="text" class="fill" maxlength="180" placeholder="メッセージ" required><button class="go">送信</button></form></section>
+<div id="chatSpace"></div><section id="chat"><b>通信</b><div id="messages"></div>
+<form id="send" class="row"><select id="channel"><option>全体</option><option>🔒 仲間</option></select><input id="text" enterkeyhint="send" aria-label="メッセージ" class="fill" maxlength="180" placeholder="メッセージ" required><button id="sendButton" class="go">送信</button><button type="button" id="closeChat" aria-label="入力欄を閉じる">×</button></form></section>
 </main>
-<details><summary>遊び方・勝利条件</summary>
-<p>2〜4人は5×5、5〜6人は8×8。全員12ラウンド制。5人の配役は部屋主が選択。6人は必ず犯人2人。希望が偏ると抽選で調整します。</p>
-<p>各ラウンドは犯人全員→ヘリ番号順。自分の番に緑の区画を選んで確定。A1が北西で右が東、下が南。斜め移動はできません。</p>
-<p>🚗 犯人は初回に任意の区画に潜伏。以降は上下左右に1区画進みます。待機と自分の通った区画への再訪は禁止。移動先がなくなると次の自分の手番に自動確保。初手からヘリの真下にも潜伏できます。ヘリと重なっても、その区画を捜索されるまでは見つかりません。仲間との同居可。</p>
-<p>犯人画面では手番のヘリと捜索可能な区画が青枠になります。確定した移動と捜索が順に再生され、行動ボタンで見返せます。</p>
-<p>🚁 警察はヘリ1機につき移動か捜索の片方だけ。移動は1〜2区画。現在地と他のヘリがいる区画は選べません。捜索は直下か上下左右の1区画。移動だけでは捕まりません。警察1人なら全3機を担当、2人なら3機目を交代、3人以上は各1機です。</p>
-<p>水色の目は警察が捜索した区画です。空振りでも試合終了まで残ります。捜索後に犯人が移動してくることもあります。</p>
-<p>捜索地点にいる犯人は全員確保。犯人が通り過ぎた区画は、何ラウンド後でも捜索すると足跡が見つかります。発見した足跡は試合終了まで全員に表示されます。確保された犯人は移動終了。全員確保で警察の勝利。第12ラウンドの警察の行動後、全員逃げ切れば犯人の勝利。犯人2人のうち1人が確保され、もう1人が逃げ切れば引き分け。確保された犯人の経路は初期位置を1として公開。終了時に全経路を公開します。</p>
-<p>観戦は最大15人。視点切替は自由。全体発言は警察が青、犯人が赤、観戦者がグレー。🔒仲間は犯人のみ。試合開始・待機室への復帰でチャットは消えます。</p>
-</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.16</footer>
+<details id="guide"><summary>遊び方・勝利条件</summary>
+<p><b>全12ラウンド</b>　犯人 → ヘリの番号順。緑のマスを選び「確定」。</p>
+<p><b>犯人</b>　最初は好きな場所へ。次から上下左右に1マス。ヘリの下もOK。待機・再訪は禁止。逃げ場がなければ確保。</p>
+<p><b>警察</b>　各機で移動か捜索を1回。移動は縦横に計1〜2マス。捜索は真下か上下左右の1マス。犯人がいれば確保。</p>
+<p><b>手がかり</b>　目は捜索済み。足跡は通過の印で、金は1手目、オレンジは6手目。</p>
+<p><b>勝敗</b>　全員確保で警察の勝ち。全員逃げ切れば犯人の勝ち。2人のうち1人だけ逃げ切れば引き分け。</p>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.17</footer>
 <script>
 const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
 const $=id=>document.getElementById(id)
@@ -251,8 +263,11 @@ function api(op,extra={}){
  try{
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key,peek,code:s?.code,rev:s?.rev,...extra}),signal:AbortSignal.timeout(12000)})
  const v=await response.json()
+ if(v.left||(v.closed&&s)){
+  if(!v.left)sessionStorage.ngClosed='1'
+  delete save.ngRoom;s=null;location.replace(location.pathname);return
+ }
  if(v.error){note(v.error);return}
- if(v.left){delete save.ngRoom;location.href=location.pathname;return}
  if(!v.same){
  if(s?.step!==v.step){cell=null;action='fly'} if(s?.phase!==v.phase){cell=null;$('channel').selectedIndex=0;$('text').className='fill';$('text').value=''}
  if(!s){
@@ -279,7 +294,11 @@ $('create').onclick=()=>enter('create')
 $('join').onclick=()=>enter('join')
 $('watch').onclick=()=>enter('join',true)
 $('copy').onclick=async()=>{const url=location.origin+location.pathname+'?room='+s.code;try{await navigator.clipboard.writeText(url);note('招待URLをコピーしました')}catch{prompt('招待URL',url)}}
-$('leave').onclick=()=>{if(confirm('退出しますか？ 試合中のプレイヤーはページを閉じて同じ端末から復帰できます。'))api('leave')}
+$('leave').onclick=()=>{
+ if(s.host===s.me){
+  if(confirm('退出すると部屋が解散し、観戦者を含む全員が入室画面に戻ります。対戦とチャットは復元できません。解散しますか？'))api('disband')
+ }else if(confirm('退出しますか？'))api('leave')
+}
 const user=uid=>s.users.find(v=>v.uid===uid)
 $('ready').onclick=()=>api('ready',{ready:!user(s.me).ready,pref:$('pref').value})
 $('start').onclick=()=>api('start',{random:!!$('mode').selectedIndex,two:!!$('split').selectedIndex})
@@ -287,6 +306,43 @@ $('reset').onclick=()=>{if(confirm('全員を待機室に戻します。対戦�
 $('peek').onclick=async()=>{peek=!peek;if(!await api('read',{rev:-1}))peek=!peek}
 $('confirm').onclick=()=>api('act',{cell,action,step:s.step})
 $('channel').onchange=()=>{$('text').className=$('channel').selectedIndex?'fill private':'fill'}
+const chat=$('chat'),input=$('text'),vv=window.visualViewport
+let frame
+function fitComposer(){
+ cancelAnimationFrame(frame)
+ frame=requestAnimationFrame(()=>{
+  if(!chat.classList.contains('typing'))return
+  const h=vv?.height||innerHeight
+  chat.style.setProperty('--visible',h+'px')
+  chat.style.bottom=Math.max(0,innerHeight-h-(vv?.offsetTop||0))+'px'
+ })
+}
+for(const target of [window,vv])if(target){
+ target.addEventListener('resize',fitComposer)
+ target.addEventListener('scroll',fitComposer,{passive:true})
+}
+input.addEventListener('focus',()=>{
+ if(!matchMedia('(pointer:coarse), (max-width:760px)').matches)return
+ if(!chat.classList.contains('typing')){
+  $('chatSpace').style.height=chat.offsetHeight+'px'
+  chat.classList.add('typing')
+ }
+ fitComposer()
+ requestAnimationFrame(()=>{$('messages').scrollTop=$('messages').scrollHeight})
+})
+function closeChat(){
+ chat.classList.remove('typing')
+ chat.style.bottom=''
+ $('chatSpace').style.height=''
+}
+$('closeChat').onclick=()=>{input.blur();closeChat()}
+chat.addEventListener('focusout',()=>setTimeout(()=>{
+ if(!chat.contains(document.activeElement))closeChat()
+},100))
+$('sendButton').onpointerdown=e=>{if(document.activeElement===input)e.preventDefault()}
+$('channel').addEventListener('change',()=>{if(chat.classList.contains('typing'))input.focus({preventScroll:true})})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&s)api('read')})
+if(sessionStorage.ngClosed){sessionStorage.removeItem('ngClosed');note('部屋が解散または終了しました。')}
 $('send').onsubmit=async e=>{
  e.preventDefault();const text=$('text').value
  if(text.trim()&&await api('chat',{text,private:!!$('channel').selectedIndex})&&$('text').value===text)$('text').value=''
@@ -374,6 +430,7 @@ function render(){
  const me=user(s.me),host=s.host===s.me,lobby=s.phase==='lobby',ps=s.users.filter(u=>!u.watch),count=ps.length
  $('home').hidden=true;$('room').hidden=false
  $('preview').innerHTML=avatar(me)
+ $('leave').textContent=host?'退出・解散':'退出'
  $('roomid').textContent='ROOM '+s.code
  $('people').innerHTML=s.users.map(u=>'<span class="tag">'+avatar(u)+esc(u.name)+(u.uid===s.me?' (自分)':'')+(u.uid===s.host?' ♛':'')+(u.watch?' 👁':lobby?u.ready?' ✓':'':u.role==='red'?s.caught.includes(u.uid)?' 確保':' 🚗':' 🚁')+'</span>').join('')
  $('lobby').hidden=!lobby;$('game').hidden=lobby
