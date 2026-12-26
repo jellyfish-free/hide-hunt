@@ -64,6 +64,19 @@ h1,body>small,#roomid{text-shadow:0 1px 6px #000}
 #choices button{padding:4px}
 #preview .av{width:46px;height:46px}
 #iconRoom{padding:10px;background:#102539;border-radius:12px}
+#capture.escape{background:radial-gradient(ellipse at 50% 43%,#105455dc,#041326ec 75%);border-radius:8px;overflow:hidden}
+#capture.escape strong{color:#ffe68b;text-shadow:0 3px 0 #744810,0 0 22px #ffcc4355;transform:rotate(-4deg);margin:6px 0}
+#capture.escape .av{width:clamp(54px,16vw,80px);height:clamp(54px,16vw,80px);margin:0 6px;border:3px solid #ffe68b;box-shadow:0 0 24px #61ffda66;font-size:26px}
+#capture.escape small{color:#c6e4e8;margin-top:8px}
+#capture.escape .names{overflow-wrap:anywhere;font-weight:bold;padding:0 12px}
+@media(prefers-reduced-motion:no-preference){
+ #capture.escape{animation:veil .25s ease-out}
+ #capture.escape strong{animation:escapeTitle .55s ease-out both}
+ #capture.escape .av{animation:escapeFace .45s ease-out both}
+ @keyframes veil{from{opacity:0}}
+ @keyframes escapeTitle{from{transform:translateX(-22%) rotate(-4deg);opacity:0}70%{transform:translateX(2%) rotate(-4deg)}}
+ @keyframes escapeFace{from{transform:translateY(16px) scale(.6);opacity:0}75%{transform:scale(1.08)}}
+}
 </style>
 <h1>Hide<b>＆</b>Hunt</h1><small>～ケイドロ～　/　ONLINE　02 – 06</small>
 <div id="notice" role="status"></div>
@@ -104,7 +117,7 @@ h1,body>small,#roomid{text-shadow:0 1px 6px #000}
 <p>水色の目は警察が捜索した区画です。空振りでも試合終了まで残ります。捜索後に犯人が移動してくることもあります。</p>
 <p>捜索地点にいる犯人は全員確保。犯人が通り過ぎた区画は、何ラウンド後でも捜索すると足跡が見つかります。発見した足跡は試合終了まで全員に表示されます。確保された犯人は移動終了。全員確保で警察、第12ラウンドの警察の行動後に1人でも残れば犯人の勝利。確保された犯人の経路は初期位置を1として公開。終了時に全経路を公開します。</p>
 <p>観戦は最大15人。視点切替は自由。全体発言は警察が青、犯人が赤、観戦者がグレー。🔒仲間は犯人のみ。試合開始・待機室への復帰でチャットは消えます。</p>
-</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.12</footer>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.13</footer>
 <script>
 const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
 const $=id=>document.getElementById(id)
@@ -380,9 +393,16 @@ function render(){
  const paths=roster.map(u=>[u.uid,s.paths?.[u.uid]||[]])
  const caught=roster.filter(u=>s.caught.includes(u.uid))
  const last=caught.filter(u=>s.last?.includes(u.uid))
- const display=last.length?last:caught.filter(u=>u.uid===s.caught.at(-1))
- $('capture').hidden=!(s.winner==='警察'&&display.length&&dismissed!==captureKey())
- $('capture').innerHTML='<div>'+display.map(u=>crossed(u)).join(' ')+'</div><strong>確保！</strong><div>'+display.map(u=>esc(u.name)).join('・')+'</div><small>タップして経路を確認</small>'
+ const escapeWin=s.winner==='犯人'
+ const display=escapeWin?roster.filter(u=>!s.caught.includes(u.uid)):(last.length?last:caught.filter(u=>u.uid===s.caught.at(-1)))
+ const panel=$('capture')
+ panel.hidden=!(s.phase==='end'&&display.length&&dismissed!==captureKey())
+ panel.classList.toggle('escape',escapeWin)
+ const resultKey=captureKey()+s.winner
+ if(!panel.hidden&&panel.dataset.key!==resultKey){
+  panel.dataset.key=resultKey
+  panel.innerHTML='<div>'+display.map(u=>escapeWin?avatar(u):crossed(u)).join(' ')+'</div><strong>'+(escapeWin?'逃走成功！':'確保！')+'</strong><div class="names">'+display.map(u=>esc(u.name)).join('・')+'</div><small>タップして経路を確認</small>'
+ }
  $('paths').innerHTML=paths.map(([uid,path],k)=>path.length?'<div style="overflow-wrap:anywhere"><span class="badge '+(k?'alt':'')+'">車'+(k+1)+'</span> '+esc(roster[k].name)+'　'+path.map(pos).join(' → ')+'</div>':'').join('')
  const g=$('grid');g.style.gridTemplateColumns='repeat('+s.n+',1fr)';g.replaceChildren()
  for(let i=0;i<s.n*s.n;i++){
