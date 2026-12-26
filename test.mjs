@@ -53,7 +53,11 @@ for(const [n,two] of [[2],[3],[4],[5,false],[5,true],[6]]){
  assert.ok((await api(i,'act',move)).error)
  }
  assert.equal(s.winner,'犯人');assert.equal(s.round,12);assert.equal(s.step,12*(s.heli.length+Object.keys(s.paths).length))
+ const events=(await api(0,'read')).moves
+ assert.equal(events.length,s.heli.length*12)
+ assert.ok(events.every(x=>['scan','fly'].includes(x.action)&&Number.isInteger(x.from)&&Number.isInteger(x.to)))
  if(n===2){
+  assert.equal(events[3].result,'痕跡発見')
   assert.ok(s.logs.includes('R6 C2 捜索 ・ 何も見つからなかった'))
   assert.deepEqual(s.traces,{5:['gold'],6:['normal'],12:['orange']})
   assert.ok(s.logs.some(x=>x==='R2 A2 捜索 ・ 痕跡発見'))
