@@ -1,14 +1,16 @@
-# Hide＆Hunt ～ケイドロ～ v0.1.1 ｜ 導入手順
+# Hide＆Hunt ～ケイドロ～ v0.1.2 ｜ 導入手順
 
 友人同士で遊ぶ招待制の試作版。既存のゲームとは別のリポジトリ・Worker・D1を作ってください。GitHubに載せるファイルは index.html だけです。
 
 旧版から更新する場合は既存のリポジトリ・Worker・D1を継続使用できます。SQLの再実行は不要です。index.html の API は現在のWorker URLに合わせてください。
 
+更新時は試合を終えて待機室に戻し、workers.js と index.html を両方更新して全員で再読み込みしてください。進行中の旧ルールの対局は引き継げません。確保演出はタップで閉じられます。
+
 ## 1　Cloudflare D1
 Cloudflare ダッシュボードで D1 データベースを新規作成（例 hide-hunt）。対象の Console で schema.sql の全文を実行。複数文を受け付けない場合は、セミコロンで区切った2文を順番に実行してください。既存テーブルの削除はありません。
 
 ## 2　Cloudflare Workers
-Workers & Pages で新しい Worker を作成（例 hide-hunt-api）。コード編集で初期コードを全て消し、workers.js の全文に置き換えてデプロイ。Bindings で D1 database を追加し、変数名は大文字の DB 、接続先は手順1の hide-hunt を指定して保存・デプロイ。公開された https:// から始まる workers.dev のURLをコピー。直接開いて Hide＆Hunt ～ケイドロ～ v0.1.1 が出ればWorkerは起動しています。DB接続確認は部屋作成時に行います。
+Workers & Pages で新しい Worker を作成（例 hide-hunt-api）。コード編集で初期コードを全て消し、workers.js の全文に置き換えてデプロイ。Bindings で D1 database を追加し、変数名は大文字の DB 、接続先は手順1の hide-hunt を指定して保存・デプロイ。公開された https:// から始まる workers.dev のURLをコピー。直接開いて Hide＆Hunt ～ケイドロ～ v0.1.2 が出ればWorkerは起動しています。DB接続確認は部屋作成時に行います。
 
 ## 3　GitHub Pages
 GitHub に新しいリポジトリ hide-hunt を作成。index.html の全文を貼り付け、次の1行の引用符内だけを自分のWorker URLに変更します。
@@ -20,7 +22,7 @@ GitHub に新しいリポジトリ hide-hunt を作成。index.html の全文を
 ## 4　動作確認
 1. 端末Aで名前を入力し部屋を作る。招待URLを端末Bへ共有し、別名で参加。1台の場合は別ブラウザを使用。同じブラウザの通常タブ同士は同一人物です。
 2. Aが犯人希望、Bが警察希望を選び両方で準備完了。Aが希望優先で開始。
-3. AがB1を選んで確定。Bはヘリ1でA1に待機を確定し、B1を捜査すると警察勝利。再戦は部屋主が待機室に戻します。
+3. AがB1を選んで確定。Bはヘリ1で「捜索」を選択し、B1を捜索すると警察勝利。再戦は部屋主が待機室に戻します。
 4. 別の端末から観戦ボタンで参加可能。詳細は画面下の「遊び方・勝利条件」参照。
 
 ## 運用上の注意

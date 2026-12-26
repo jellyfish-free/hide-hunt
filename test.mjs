@@ -37,19 +37,23 @@ for(const [n,two] of [[2],[3],[4],[5,false],[5,true],[6]]){
  while(s.phase==='play'){
  const i=s.users.findIndex(u=>u.uid===s.turn.uid)
  s=await api(i,'read')
- const cell=s.turn.kind==='hide'?Math.floor(s.n*s.n/2)+1:s.heli[s.turn.h]
- const move={cell,step:s.step}
+ const route=Array.from({length:12},(_,k)=>s.n*(1+Math.floor(k/4))+(Math.floor(k/4)%2?3-k%4:k%4))
+ const cell=s.turn.kind==='hide'?route[s.round-1]:s.heli[s.turn.h]
+ if(s.turn.kind==='hide'&&s.round>1)assert.ok(!s.options.includes(route[s.round-2]))
+ const move={cell,action:'fly',step:s.step}
  s=await api(i,'act',move)
  assert.ok(!s.error,s.error)
  assert.ok((await api(i,'act',move)).error)
  }
- assert.equal(s.winner,'犯人')
+ assert.equal(s.winner,'犯人');assert.equal(s.round,12);assert.equal(s.step,12*(s.heli.length+Object.keys(s.paths).length))
  await api(0,'reset')
  for(let i=0;i<n;i++)await api(i,'ready',{ready:true,pref:i?'any':'red'})
  s=await api(0,'start',{two})
  while(s.phase==='play'){
  const i=s.users.findIndex(u=>u.uid===s.turn.uid)
- s=await api(i,'act',{cell:s.turn.kind==='fly'?0:1,step:s.step})
+ const cell=s.turn.kind==='hide'?(i===0?1:s.n-2):(s.turn.h===0?1:s.n-2)
+ s=await api(i,'act',{cell,action:'scan',step:s.step})
+ if(s.phase==='play'&&s.caught?.length)assert.deepEqual(Object.keys((await api(s.users.findIndex(u=>u.role==='blue'),'read')).paths),s.caught)
  assert.ok(!s.error)
  }
  assert.equal(s.winner,'警察')

@@ -19,6 +19,14 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 .msg{padding:5px 8px}.private{background:#FDE8E8!important;color:black!important}
 #notice{position:sticky;top:5px;background:#ffdaa0;color:#262124;z-index:3;border-radius:8px;padding:0 8px}
 [hidden]{display:none!important}footer{text-align:center}#game{padding:10px}.tag{background:#213b52;padding:4px 8px;border-radius:20px;font-size:13px}
+
+#map{position:relative}#capture{position:absolute;inset:0;display:grid;place-content:center;text-align:center;z-index:2;background:#061223a8;cursor:pointer}
+#capture strong{font-size:clamp(31px,8vw,60px);color:#fff;font-weight:1000;letter-spacing:.1em;text-shadow:0 2px 6px #930f25;transform:rotate(-6deg)}
+.cross{position:relative;display:inline-block}.cross .av{width:74px;height:74px;margin:0;font-size:30px}
+.cross:after{content:'×';position:absolute;inset:0;display:grid;place-content:center;color:#ff334f;font:900 92px/1 Arial;-webkit-text-stroke:2px white}
+.tile .cross{position:absolute;right:0;top:0}.tile .cross .av{width:clamp(15px,4.5vw,31px);height:clamp(15px,4.5vw,31px);font-size:11px}.tile .cross:after{font-size:clamp(22px,6vw,42px);-webkit-text-stroke:1px white}
+.nums{position:absolute;bottom:1px;left:1px;display:flex;gap:1px}.nums span,.badge{background:#ff9686;color:#101825;font:bold clamp(10px,2.6vw,14px)/1.2 system-ui;border-radius:4px;padding:0 2px}.nums .alt,.alt{background:#ffe082}
+#routes{overflow-wrap:anywhere}#actions button{flex:1}
 </style>
 <h1>Hide<b>＆</b>Hunt</h1><small>～ケイドロ～　/　ONLINE　02 – 06</small>
 <div id="notice" role="status"></div>
@@ -43,23 +51,24 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 </section>
 <section hidden id="game">
 <div class="row"><b class="fill" id="round"></b><button id="peek"></button></div>
-<div id="turn"></div><div id="grid"></div><div class="row"><span class="fill" id="pick"></span><button class="go" id="confirm">確定</button></div>
-<div id="paths"></div><small>捜査記録　/　最新順</small><div id="log"></div>
+<div id="turn"></div><div class="row" id="actions"><button id="fly">🚁 移動</button><button id="scan">◎ 捜索</button></div>
+<div id="map"><div id="grid"></div><div id="capture" hidden role="button" tabindex="0"></div></div><div class="row"><span class="fill" id="pick"></span><button class="go" id="confirm">確定</button></div>
+<div id="paths"></div><small>捜索記録　/　最新順</small><div id="log"></div>
 <button id="reset">待機室へ戻す</button>
 </section>
 <section><b>通信</b><div id="messages"></div>
 <form id="send" class="row"><select id="channel"><option>全体</option><option>🔒 仲間</option></select><input id="text" class="fill" maxlength="180" placeholder="メッセージ" required><button class="go">送信</button></form></section>
 </main>
 <details><summary>遊び方・勝利条件</summary>
-<p>2〜4人は5×5で9ラウンド。5〜6人は8×8で犯人1人なら11、2人なら13ラウンド。5人の配役は部屋主が選択。6人は必ず犯人2人。希望が偏ると抽選で調整します。</p>
+<p>2〜4人は5×5、5〜6人は8×8。全員12ラウンド制。5人の配役は部屋主が選択。6人は必ず犯人2人。希望が偏ると抽選で調整します。</p>
 <p>各ラウンドは犯人全員→ヘリ番号順。自分の番に緑の区画を選んで確定。A1が北西で右が東、下が南。斜め移動はできません。</p>
-<p>🚗 犯人は初回にヘリのいない任意の区画に潜伏。以降は上下左右に1区画進むか待機。ヘリのいる別区画へは進入不可。仲間との同居可。3ラウンドごとに潜伏地区が公開されます。5×5の中央列は西、中央行は北です。</p>
-<p>🚁 警察はヘリごとに合計2区画以内で移動（待機可・他機との同居不可）。その後、直下か上下左右の1区画を捜査。移動だけでは捕まりません。警察1人なら全3機を担当、2人なら3機目を交代、3人以上は各1機です。</p>
-<p>捜査地点にいる犯人は全員確保。不在なら隣接反応、次に過去2手の痕跡を判定。確保された犯人は移動終了。全員確保で警察、最後まで1人でも残れば犯人の勝利。終了時に全経路を公開します。</p>
+<p>🚗 犯人は初回にヘリのいない任意の区画に潜伏。以降は上下左右に1区画進みます。待機と自分の通った区画への再訪は禁止。移動先がなくなると次の自分の手番に自動確保。ヘリのいる別区画へは進入不可。仲間との同居可。3ラウンドごとに潜伏地区が公開されます。5×5の中央列は西、中央行は北です。</p>
+<p>🚁 警察はヘリ1機につき移動か捜索の片方だけ。移動は2区画以内（待機可・他機との同居不可）。捜索は直下か上下左右の1区画。移動だけでは捕まりません。警察1人なら全3機を担当、2人なら3機目を交代、3人以上は各1機です。</p>
+<p>捜索地点にいる犯人は全員確保。不在なら隣接反応、次に過去2手の痕跡を判定。確保された犯人は移動終了。全員確保で警察、第12ラウンドの警察の行動後に1人でも残れば犯人の勝利。確保された犯人の経路は初期位置を1として公開。終了時に全経路を公開します。</p>
 <p>観戦は最大15人。視点切替は自由。全体発言は警察が青、犯人が赤、観戦者がグレー。🔒仲間は犯人のみ。試合開始・待機室への復帰でチャットは消えます。</p>
-</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.1</footer>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.2</footer>
 <script>
-const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
+const API='https://YOUR-WORKER.workers.dev'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const save=localStorage
@@ -99,7 +108,7 @@ function api(op,extra={}){
  if(v.error){note(v.error);return}
  if(v.left){delete save.ngRoom;location.href=location.pathname;return}
  if(!v.same){
- if(s?.step!==v.step)cell=null; if(s?.phase!==v.phase){cell=null;$('channel').selectedIndex=0;$('text').className='fill';$('text').value=''}
+ if(s?.step!==v.step){cell=null;action='fly'} if(s?.phase!==v.phase){cell=null;$('channel').selectedIndex=0;$('text').className='fill';$('text').value=''}
  s=v;save.ngRoom=s.code;render()
  }
  return true
@@ -124,14 +133,20 @@ $('ready').onclick=()=>api('ready',{ready:!user(s.me).ready,pref:$('pref').value
 $('start').onclick=()=>api('start',{random:!!$('mode').selectedIndex,two:!!$('split').selectedIndex})
 $('reset').onclick=()=>{if(confirm('全員を待機室に戻します。対戦とチャットを消去しますか？'))api('reset')}
 $('peek').onclick=async()=>{peek=!peek;if(!await api('read',{rev:-1}))peek=!peek}
-$('confirm').onclick=()=>api('act',{cell,step:s.step})
+$('confirm').onclick=()=>api('act',{cell,action,step:s.step})
 $('channel').onchange=()=>{$('text').className=$('channel').selectedIndex?'fill private':'fill'}
 $('send').onsubmit=async e=>{
  e.preventDefault();const text=$('text').value
  if(text.trim()&&await api('chat',{text,private:!!$('channel').selectedIndex})&&$('text').value===text)$('text').value=''
 }
 const pos=i=>String.fromCharCode(65+i%s.n)+(Math.floor(i/s.n)+1)
-const verbs={hide:'潜伏先を選択',fly:'移動先を選択',scan:'捜査地点を選択'}
+let action='fly',dismissed=''
+for(const a of ['fly','scan'])$(a).onclick=()=>{action=a;cell=null;render()}
+const captureKey=()=>s.game+'-'+s.caught.join(',')
+$('capture').onclick=()=>{dismissed=captureKey();$('capture').hidden=true}
+$('capture').onkeydown=e=>{if(['Enter',' '].includes(e.key))$('capture').click()}
+const crossed=u=>'<span class="cross">'+avatar(u)+'</span>'
+const verbs={police:'移動 または 捜索',hide:'潜伏先を選択',fly:'移動先を選択',scan:'捜索地点を選択'}
 function render(){
  const me=user(s.me),host=s.host===s.me,lobby=s.phase==='lobby',ps=s.users.filter(u=>!u.watch),count=ps.length
  $('home').hidden=true;$('room').hidden=false
@@ -150,24 +165,38 @@ function render(){
  if(lobby)return
  const t=s.turn
  $('round').textContent=t?'ROUND '+s.round+' / '+s.limit:s.winner+'の勝利'
- $('peek').hidden=!me.watch||!t;$('peek').textContent=s.paths?'犯人視点 → 警察へ':'警察視点 → 犯人へ'
+ $('peek').hidden=!me.watch||!t;$('peek').textContent=peek?'犯人視点 → 警察へ':'警察視点 → 犯人へ'
  $('reset').hidden=!host
  $('turn').textContent=t?(t.uid===s.me?'あなた':user(t.uid).name)+' の番　'+(t.h===undefined?'':'ヘリ'+(t.h+1)+' ')+verbs[t.kind]:'全経路を公開しました'
  $('log').innerHTML=s.logs.map(l=>'<div>'+esc(l)+'</div>').join('')
- const paths=Object.entries(s.paths||{})
- $('paths').innerHTML=paths.map(([uid,path],k)=>'<div>車'+(k+1)+' '+esc(user(uid)?.name||'退出')+'　'+path.map(pos).join(' → ')+'</div>').join('')
+ const police=t?.kind==='police'&&t.uid===s.me
+ $('actions').hidden=!police
+ for(const a of ['fly','scan'])$(a).className=action===a?'go':''
+ const opts=police&&action==='scan'?s.scans:s.options
+ const roster=s.roster||s.users.filter(u=>u.role==='red')
+ const paths=roster.map(u=>[u.uid,s.paths?.[u.uid]||[]])
+ const caught=roster.filter(u=>s.caught.includes(u.uid))
+ const last=caught.filter(u=>s.last?.includes(u.uid))
+ const display=last.length?last:caught.filter(u=>u.uid===s.caught.at(-1))
+ $('capture').hidden=!(s.winner==='警察'&&display.length&&dismissed!==captureKey())
+ $('capture').innerHTML='<div>'+display.map(u=>crossed(u)).join(' ')+'</div><strong>確保！</strong><div>'+display.map(u=>esc(u.name)).join('・')+'</div><small>タップして経路を確認</small>'
+ $('paths').innerHTML=paths.map(([uid,path],k)=>path.length?'<div style="overflow-wrap:anywhere"><span class="badge '+(k?'alt':'')+'">車'+(k+1)+'</span> '+esc(roster[k].name)+'　'+path.map(pos).join(' → ')+'</div>':'').join('')
  const g=$('grid');g.style.gridTemplateColumns='repeat('+s.n+',1fr)';g.replaceChildren()
  for(let i=0;i<s.n*s.n;i++){
   const btn=document.createElement('button'),h=s.heli.indexOf(i)
   const cars=paths.map(([uid,p],k)=>p.at(-1)===i&&!s.caught.includes(uid)?k+1:'').filter(Boolean)
   btn.className='tile'+(paths.some(([,p])=>p.includes(i))?' path':'')+(cell===i?' chosen':'')
   btn.innerHTML='<i>'+pos(i)+'</i>'+(h<0?'':'🚁'+(h+1))+(cars.length?'<em>車'+cars.join('·')+'</em>':'')
-  btn.disabled=!s.options.includes(i)
+  const nums=paths.map(([uid,p],k)=>p.includes(i)&&(!t||s.caught.includes(uid))?'<span class="'+(k?'alt':'')+'">'+(p.indexOf(i)+1)+'</span>':'').join('')
+  if(nums)btn.innerHTML+='<div class="nums">'+nums+'</div>'
+  const at=caught.filter(u=>s.paths[u.uid].at(-1)===i)
+  if(at.length)btn.innerHTML+=crossed(at.at(-1))
+  btn.disabled=!opts.includes(i)
   btn.onclick=()=>{cell=i;render()}
   g.append(btn)
  }
- $('pick').textContent=cell===null?s.options.length?'緑の区画を選択':'':pos(cell)
- $('confirm').hidden=!s.options.length;$('confirm').disabled=cell===null
+ $('pick').textContent=cell===null?opts.length?'緑の区画を選択':'':pos(cell)
+ $('confirm').hidden=!opts.length;$('confirm').disabled=cell===null
 }
 async function poll(){if(s&&!document.hidden)await api('read');setTimeout(poll,3000)}
 poll()
