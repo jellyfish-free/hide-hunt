@@ -8,6 +8,8 @@ db.exec(readFileSync('schema.sql','utf8'))
 const env={DB:{prepare:q=>({bind:(...a)=>({first:()=>db.prepare(q).get(...a),run:()=>({meta:db.prepare(q).run(...a)})})})}}
 if(process.argv.includes('--serve')){
  createServer(async(req,res)=>{
+ if(req.url==='/background.webp'){res.setHeader('Content-Type','image/webp');return res.end(readFileSync('background.webp'))}
+ if(req.url.startsWith('/icon/')){res.writeHead(404);return res.end()}
  if(req.method==='GET')return res.end(readFileSync('index.html','utf8').replace('https://hide-hunt-api.jinchyo-hiromi.workers.dev','/api'))
  let body='';for await(const c of req)body+=c
  res.end(await (await worker.fetch({json:()=>JSON.parse(body)},env)).text())
