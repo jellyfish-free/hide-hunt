@@ -51,6 +51,7 @@ button,.file,summary{cursor:pointer}button:hover{filter:brightness(1.18)}button:
 .tile:has(.nums):has(em) .eye{bottom:32%;left:0}
 .searchKey{text-align:center;color:#afcee1;font-size:12px;margin:3px 0}
 
+#toggleLog{padding:5px 13px;font-size:13px;min-height:34px}
 #log{line-height:1.6;max-height:6.4em}
 html{background:#091523}
 body{background:none;isolation:isolate}
@@ -88,7 +89,7 @@ h1,body>small,#roomid{text-shadow:0 1px 6px #000}
 <div class="row"><b class="fill" id="round"></b><button id="peek"></button></div>
 <div id="turn"></div><div class="row" id="actions"><button id="fly">🚁 移動</button><button id="scan">◎ 捜索</button></div>
 <div id="watchPanel" hidden><div id="report" aria-live="polite"></div><small id="historyLabel"></small><div id="history"></div></div><div class="key" id="traceKey"></div><div class="searchKey" id="searchKey"></div><div id="map"><div id="grid"></div><div id="overlay"></div><div id="capture" hidden role="button" tabindex="0"></div></div><div class="row"><span class="fill" id="pick"></span><button class="go" id="confirm">確定</button></div>
-<div id="paths"></div><small>捜索記録　/　最新順</small><div id="log"></div>
+<div id="paths"></div><div class="row"><small class="fill">捜索記録　/　最新順</small><button type="button" id="toggleLog" aria-controls="log">隠す</button></div><div id="log"></div>
 <button id="reset">待機室へ戻す</button>
 </section>
 <section><b>通信</b><div id="messages"></div>
@@ -103,12 +104,23 @@ h1,body>small,#roomid{text-shadow:0 1px 6px #000}
 <p>水色の目は警察が捜索した区画です。空振りでも試合終了まで残ります。捜索後に犯人が移動してくることもあります。</p>
 <p>捜索地点にいる犯人は全員確保。犯人が去ってから2ラウンド以内に捜索すると足跡が残り、試合終了まで全員に見えます。確保された犯人は移動終了。全員確保で警察、第12ラウンドの警察の行動後に1人でも残れば犯人の勝利。確保された犯人の経路は初期位置を1として公開。終了時に全経路を公開します。</p>
 <p>観戦は最大15人。視点切替は自由。全体発言は警察が青、犯人が赤、観戦者がグレー。🔒仲間は犯人のみ。試合開始・待機室への復帰でチャットは消えます。</p>
-</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.10</footer>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.11</footer>
 <script>
 const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const save=localStorage
+function showSearchLog(open){
+ $('log').hidden=!open
+ $('toggleLog').textContent=open?'隠す':'表示'
+ $('toggleLog').setAttribute('aria-expanded',String(open))
+ if(open)$('log').scrollTop=0
+}
+showSearchLog(save.ngLogHidden!=='1')
+$('toggleLog').onclick=()=>{
+ showSearchLog($('log').hidden)
+ save.ngLogHidden=$('log').hidden?'1':'0'
+}
 const key=save.ngKey ||= crypto.randomUUID()
 let icon=save.ngIcon||'',s=null,peek=false,busy=false,cell=null,timer
 $('nick').value=save.ngName||''
