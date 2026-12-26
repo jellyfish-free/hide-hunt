@@ -91,7 +91,7 @@ h1,body>small,#roomid{text-shadow:0 1px 6px #000}
 <section id="home">
 <b>01　プレイヤー設定</b>
 <div class="row"><span id="preview"></span><input class="fill" id="nick" placeholder="名前（12文字まで）" maxlength="12"></div>
-<div id="iconEditor"><div class="row"><label class="file">端末から選ぶ<input type="file" hidden id="image" accept="image/*"></label><button id="gallery">登録画像</button><button id="clear">自動に戻す</button></div><div id="choices" class="row" hidden></div><small>個人画像 → 同名の登録画像 → 名前の頭文字の順に表示</small></div>
+<div id="iconEditor"><div class="row"><label class="file">端末から選ぶ<input type="file" hidden id="image" accept="image/*"></label><button id="gallery">登録画像</button><button id="clear">自動に戻す</button></div><div id="choices" class="row" hidden></div></div>
 <hr><b>02　ルーム</b>
 <div class="row"><button class="go fill" id="create">新しい部屋を作る</button></div>
 <input id="code" placeholder="部屋番号（8桁）" maxlength="8">
@@ -125,7 +125,7 @@ h1,body>small,#roomid{text-shadow:0 1px 6px #000}
 <p>水色の目は警察が捜索した区画です。空振りでも試合終了まで残ります。捜索後に犯人が移動してくることもあります。</p>
 <p>捜索地点にいる犯人は全員確保。犯人が通り過ぎた区画は、何ラウンド後でも捜索すると足跡が見つかります。発見した足跡は試合終了まで全員に表示されます。確保された犯人は移動終了。全員確保で警察の勝利。第12ラウンドの警察の行動後、全員逃げ切れば犯人の勝利。犯人2人のうち1人が確保され、もう1人が逃げ切れば引き分け。確保された犯人の経路は初期位置を1として公開。終了時に全経路を公開します。</p>
 <p>観戦は最大15人。視点切替は自由。全体発言は警察が青、犯人が赤、観戦者がグレー。🔒仲間は犯人のみ。試合開始・待機室への復帰でチャットは消えます。</p>
-</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.15</footer>
+</details><footer>Hide＆Hunt ～ケイドロ～　v0.1.16</footer>
 <script>
 const API='https://hide-hunt-api.jinchyo-hiromi.workers.dev'
 const $=id=>document.getElementById(id)
